@@ -7,4 +7,4 @@ if "%~2"=="" (
 
 set N=%~1
 set N=%N:node=%
-call "%~dp0.client.bat" --target localhost:900%N% fault delay %~2
+call "%~dp0client.bat" --target localhost:900%N% fault delay %~2
