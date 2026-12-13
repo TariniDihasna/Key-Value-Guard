@@ -94,9 +94,10 @@ public class ClockServiceImpl implements ClockService {
             // Cristian-style clock synchronization.
             long estimatedServerTime =
                     response.getServerTimeMs() + (t1 - t0) / 2;
-
+            // Calculate synchronization offset without cancelling
+// the manually injected clock skew.
             synchronizationOffsetMillis =
-                    estimatedServerTime - t1;
+                    estimatedServerTime - (System.currentTimeMillis() + skewMillis) ;
 
         } catch (StatusRuntimeException e) {
             throw new IllegalStateException(

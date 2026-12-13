@@ -93,7 +93,8 @@ public final class ConsensusModule implements AutoCloseable {
         this.majority=(peers.size()/2)+1;
         if (peers.stream().noneMatch(p -> p.id().equals(nodeId))) throw new IllegalArgumentException("Peers list must include this node: "+nodeId);
         Path dir=Paths.get(dataDir); Files.createDirectories(dir); this.stateFile=dir.resolve("raft-state.bin");
-        loadState(); resetElectionDeadline();
+        loadState(); advanceLamportClockFromLog();
+        resetElectionDeadline();
         for (Peer p: peers) if (!p.id().equals(nodeId)) channels.put(p.id(), ManagedChannelBuilder.forTarget(p.target()).usePlaintext().build());
         scheduler.scheduleWithFixedDelay(this::tick, 50, 50, TimeUnit.MILLISECONDS);
         NodeLog.info(nodeId,"CONSENSUS started peers="+peers.size()+" majority="+majority+" term="+currentTerm+" log="+log.size());
@@ -242,6 +243,7 @@ public final class ConsensusModule implements AutoCloseable {
     }
 
     private void becomeLeaderLocked() {
+        advanceLamportClockFromLog();
         role=Role.LEADER; leaderId=nodeId;
         long next=log.size()+1L;
         for(Peer p:peers) if(!p.id().equals(nodeId)){nextIndex.put(p.id(),next);matchIndex.put(p.id(),0L);}
@@ -351,7 +353,23 @@ public final class ConsensusModule implements AutoCloseable {
         role=Role.FOLLOWER; leaderId=newLeader==null?"":newLeader; resetElectionDeadline(); persistQuietly();
     }
     private long termAt(long index) { return index==0?0:log.get((int)index-1).getTerm(); }
+    
+    /**
+ * Advances the local Lamport clock beyond the highest
+ * timestamp already stored in the Raft log.
+ */
+    private void advanceLamportClockFromLog() {
 
+       long maxLamport = 0;
+
+       for (LogEntry entry : log) {
+        maxLamport = Math.max(maxLamport, entry.getLamport());
+       }
+
+       if (maxLamport > 0) {
+        clockService.lamportOnReceive(maxLamport);
+       }
+    }
     private void loadState() throws IOException {
         if(!Files.exists(stateFile)) return;
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(Files.newInputStream(stateFile)))) {
