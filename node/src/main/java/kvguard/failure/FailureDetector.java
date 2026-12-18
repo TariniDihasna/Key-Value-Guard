@@ -18,7 +18,7 @@ import kvguard.proto.FailureDetectionServiceGrpc;
 import kvguard.proto.PingRequest;
 import kvguard.proto.PingResponse;
 
-
+//Monitors heartbeat responses from other nodes to detect node failures and recovery
 public class FailureDetector implements AutoCloseable {
     private final String nodeId;
     private final FaultManager faults;
