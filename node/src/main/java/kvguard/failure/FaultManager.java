@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 import kvguard.proto.FaultConfig;
 
+//Manages fault injection by simulating network delays, message dropping, blocked peers, and clock skew.
 public class FaultManager {
     private volatile int delayMs = 0;
     private volatile double dropProbability = 0.0;
