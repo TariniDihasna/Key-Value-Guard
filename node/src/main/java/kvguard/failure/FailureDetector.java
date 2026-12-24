@@ -55,7 +55,6 @@ public class FailureDetector implements AutoCloseable {
             if(peerId.equals(nodeId)){
                 continue;
             }
-
             ManagedChannel channel = 
                     ManagedChannelBuilder.forTarget(address)
                     .usePlaintext()
@@ -103,11 +102,9 @@ public class FailureDetector implements AutoCloseable {
     }
 
     private void sendHeartbeat(String peerId, ManagedChannel channel) {
-
     if (closed.get()) {
         return;
     }
-
     try {
         if (!faults.beforeSend(peerId)) {
             recordPeerFailure(peerId);
@@ -127,15 +124,12 @@ public class FailureDetector implements AutoCloseable {
                 .ping(request);
 
         clockService.lamportOnReceive(response.getLamport());
-
         peerHealth health = peerHealthMap.get(peerId);
 
         if (health != null) {
             boolean recovered = health.recordSuccess(faults.currentTimeMillis());
-
             if (recovered) {
                 NodeLog.info(nodeId, "FAILURE peer=" + peerId + " RECOVERED");
-
                 try {
                     recoveryListener.accept(peerId);
                 } catch (RuntimeException error) {
@@ -146,22 +140,17 @@ public class FailureDetector implements AutoCloseable {
 
     } catch (InterruptedException error) {
         Thread.currentThread().interrupt();
-
     } catch (RuntimeException error) {
         recordPeerFailure(peerId);
     }
   }
 
     private void recordPeerFailure(String peerId) {
-
     peerHealth health = peerHealthMap.get(peerId);
-
     if (health != null) {
         boolean suspected = health.recordFailure(FAILURE_THRESHOLD);
-
         if (suspected) {
             NodeLog.info(nodeId, "FAILURE peer=" + peerId + " SUSPECTED");
-
             try {
                 failureListener.accept(peerId);
             } catch (RuntimeException error) {
@@ -191,17 +180,13 @@ public class FailureDetector implements AutoCloseable {
     }
 
     public void close() {
-
         if (!closed.compareAndSet(false, true)) {
             return;
         }
-
         scheduler.shutdownNow();
-
         for (ManagedChannel channel : channels.values()) {
             channel.shutdownNow();
         }
-
         NodeLog.info(nodeId, "FAILURE DETECTOR stopped");
     }
 }
